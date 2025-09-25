@@ -17,7 +17,8 @@ rescue Errno::ENOENT
   puts "File(s) not found"
   exit(2)
 else
-  doc.remove_namespaces! # w/out it would work on pure XML documents, which the XSPF file isn't and therefore treats it as an HTML doc
+  doc.remove_namespaces! # w/out it would work on pure XML documents,
+  # which the XSPF file isn't and therefore treats it as an HTML doc
 end
 
 regex_mod_author = /^modarchive:\/Author\/(?<author>.+)\/(?<filename>.+)\?.*track=(?<id>\d+)/
@@ -26,10 +27,12 @@ regex_mod_random = /^modarchive:\/Random\/(?<filename>.+)\?.*track=(?<id>\d+)/
 regex_amp = /^amp:\/Handle\/.+\/(?<handle>.+)\/(?<title>.+)\?.*track=(?<id>\d+)/
 
 doc.xpath("//track").each_with_index do |track, i=1|
-  puts i
+  puts i # concat?
   location = track.at_xpath("location").text
   match_data = nil # prep for multiple regex checks
   if /^modarchive:/ =~ location
+    # separate sources demand different regex patterns,
+    # hence the discrepancy in capture group names for most
     if /Author/ =~ location
       match_data = location.match(regex_mod_author)
     elsif /Genre/ =~ location
@@ -39,8 +42,9 @@ doc.xpath("//track").each_with_index do |track, i=1|
     end
     p match_data[:filename]
   elsif /^amp:/ =~ location
-    title = track.at_xpath("title")
+    # nokogiri's at_xpath(")title") doesn't support the nil fallback w/out throwing an exception;
+    # hopefully it's included in location
     match_data = location.match(regex_amp)
-    p title || match_data[:title]
+    p match_data[:title]
   end
 end
