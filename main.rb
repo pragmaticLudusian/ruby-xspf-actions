@@ -20,23 +20,27 @@ else
   doc.remove_namespaces! # w/out it would work on pure XML documents, which the XSPF file isn't and therefore treats it as an HTML doc
 end
 
-regex_mod_author = /^modarchive:\/Author\/(?<author>.+)\/(?<filename>.+)\?/
-regex_mod_genre = /^modarchive:\/Genre\/(?<genre>.+)\/(?<filename>.+)\?/
-regex_amp = /^amp:\/Handle\/.+\/(.*)\/(.*)\?/
+regex_mod_author = /^modarchive:\/Author\/(?<author>.+)\/(?<filename>.+)\?.*track=(?<id>\d+)/
+regex_mod_genre = /^modarchive:\/Genre\/(?<genre>.+)\/(?<filename>.+)\?.*track=(?<id>\d+)/
+regex_mod_random = /^modarchive:\/Random\/(?<filename>.+)\?.*track=(?<id>\d+)/
+regex_amp = /^amp:\/Handle\/.+\/(?<handle>.+)\/(?<title>.+)\?.*track=(?<id>\d+)/
 
-doc.xpath("//track").each do |track|
+doc.xpath("//track").each_with_index do |track, i=1|
+  puts i
   location = track.at_xpath("location").text
+  match_data = nil # prep for multiple regex checks
   if /^modarchive:/ =~ location
-    match_data = nil
     if /Author/ =~ location
       match_data = location.match(regex_mod_author)
-      p match_data[:author]
     elsif /Genre/ =~ location
       match_data = location.match(regex_mod_genre)
+    elsif /Random/ =~ location
+      match_data = location.match(regex_mod_random)
     end
+    p match_data[:filename]
+  elsif /^amp:/ =~ location
+    title = track.at_xpath("title")
+    match_data = location.match(regex_amp)
+    p title || match_data[:title]
   end
-  # if /^amp:/ =~ location
-  #   match_data = regex_amp.match(location).to_a
-  #   p match_data
-  # end
 end
