@@ -2,6 +2,7 @@
 # TODO optionally, download them all into a new folder
 
 require "nokogiri"
+require "cgi"
 
 filename = ARGV[0]
 unless filename
@@ -40,11 +41,13 @@ doc.xpath("//track").each_with_index do |track, i=1|
     elsif /Random/ =~ location
       match_data = location.match(regex_mod_random)
     end
-    p match_data[:filename]
+    filename = match_data[:filename]
   elsif /^amp:/ =~ location
     # nokogiri's at_xpath(")title") doesn't support the nil fallback w/out throwing an exception;
     # hopefully it's included in location
     match_data = location.match(regex_amp)
-    p match_data[:title]
+    filename = match_data[:title]
   end
+  filename = CGI.unescapeURIComponent(filename) # e.g. %20 into " "
+  p filename
 end
