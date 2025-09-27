@@ -50,7 +50,7 @@ urls.each do |url|
   puts " passed!"
 end
 print "Creating download directory..."
-FileUtils.mkdir "downloads" unless File.directory?("downloads")
+FileUtils.mkdir "downloads" # unless File.directory?("downloads")
 puts " done!"
 
 print "Reading playlist #{filename}..."
@@ -65,10 +65,14 @@ exit(0) unless total_tracks
 def download_track(file, folder, url)
   file = CGI.unescapeURIComponent(file)
   folder = CGI.unescapeURIComponent(folder)
-  # FileUtils.mkdir "downloads/#{author}" unless File.directory?("downloads/#{folder}")
-  # download = URI.open(url)
-  # IO.copy_stream(download, "./downloads/#{folder}/#{file}")
-  puts " #{folder}/#{file}"
+  FileUtils.mkdir "downloads/#{folder}" unless File.directory?("downloads/#{folder}")
+  download = URI.open(url)
+  if File.exist?("./downloads/#{folder}/#{file}")
+    puts " already exists!"
+  else
+    IO.copy_stream(download, "./downloads/#{folder}/#{file}")
+    puts " #{folder}/#{file}"
+  end
 end
 
 doc.xpath("//track").each_with_index do |track, i|
