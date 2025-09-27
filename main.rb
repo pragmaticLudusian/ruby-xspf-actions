@@ -58,6 +58,13 @@ def download_track(file, folder, url)
   IO.copy_stream(download, "./downloads/#{folder}/#{file}")
 end
 
+total_tracks = 0
+doc.xpath("//track").each_with_index do |track, i=1|
+  total_tracks=i
+end
+puts "Found #{total_tracks} tracks. Beginning extraction..."
+exit
+
 doc.xpath("//track").each_with_index do |track, i=1|
   location = track.at_xpath("location").text
   track_data = nil # prep for multiple regex checks
