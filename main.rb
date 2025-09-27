@@ -3,6 +3,7 @@
 
 require "nokogiri"
 require "cgi"
+require "open-uri"
 
 filename = ARGV[0]
 unless filename
@@ -42,12 +43,21 @@ doc.xpath("//track").each_with_index do |track, i=1|
       match_data = location.match(regex_mod_random)
     end
     filename = match_data[:filename]
+    # fileid = match_data[:id] # keep it as string
+    # download = open("https://api.modarchive.org/downloads.php?moduleid=#{fileid}")
+    # IO.copy_stream(download, "./downloads/#{filename}")
   elsif /^amp:/ =~ location
     # nokogiri's at_xpath(")title") doesn't support the nil fallback w/out throwing an exception;
     # hopefully it's included in location
     match_data = location.match(regex_amp)
     filename = match_data[:title]
   end
+  fileid = match_data[:id]
   filename = CGI.unescapeURIComponent(filename) # e.g. %20 into " "
-  p filename
 end
+
+fileid = "169132" # keep it as string
+filename = "greenochrome.xm"
+download = URI.open("https://api.modarchive.org/downloads.php?moduleid=#{fileid}")
+system "mkdir", "", "downloads" unless File.directory?("downloads")
+# IO.copy_stream(download, "./downloads/#{filename}")
