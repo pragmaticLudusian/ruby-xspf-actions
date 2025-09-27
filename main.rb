@@ -56,6 +56,12 @@ doc.xpath("//track").each_with_index do |track, i=1|
     # hence the discrepancy in capture group names for most
     if /Author/ =~ location
       track_data = location.match(regex_mod_author)
+      author = track_data[:author]
+      filename = track_data[:filename]
+      id = track_data[:id] # keep it as a string
+      FileUtils.mkdir "downloads/#{author}" unless File.directory?("downloads/#{author}")
+      download = URI.open("https://api.modarchive.org/downloads.php?moduleid=#{id}")
+      IO.copy_stream(download, "./downloads/#{author}/#{filename}")
     elsif /Genre/ =~ location
       track_data = location.match(regex_mod_genre)
     elsif /Random/ =~ location
