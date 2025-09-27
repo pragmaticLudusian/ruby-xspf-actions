@@ -11,18 +11,16 @@ require "net/http" # install (net/ping is dependent on win32-security, which its
 
 filename = ARGV[0]
 unless filename
-  puts "No file(s) selected" # print to string
+  puts "No file(s) selected"
   exit(2)
 end
-unless /\.xspf$/ =~ filename
-  filename += ".xspf"
-end
+filename += ".xspf" unless /\.xspf$/ =~ filename
 begin # try catching for file not found exception
   doc = File.open(filename) { |f| Nokogiri::XML(f) }
 rescue Errno::ENOENT
   puts "File(s) not found"
   exit(2)
-rescue
+rescue # fallback for uncaught exceptions
   puts "General error reading file(s)"
   exit(1)
 else
@@ -36,9 +34,10 @@ regex_mod_random = /^modarchive:\/Random\/(?<filename>.+)\?.*track=(?<id>\d+)/
 regex_amp = /^amp:\/Handle\/.+\/(?<handle>.+)\/(?<title>.+)\?.*track=(?<id>\d+)/
 
 puts "Checking connection to modarchive.org"
-http = Net::HTTP.new("modarchive.org",80)
+http = Net::HTTP.new("modarchive.org") # since it's HTTP it defaults to :80 but then redirects to https
 begin # catching for connection errors
   res = http.request_head("/index.php")
+  raise Socket::ResolutionError unless res.code.to_i == 200
 rescue Socket::ResolutionError
   puts "Connection failed"
   exit(2)
@@ -46,7 +45,6 @@ rescue
   puts "General error connecting to server"
   exit(1)
 else
-  p res.code # "200"
   puts "Creating download directory"
   FileUtils.mkdir "downloads" unless File.directory?("downloads")
 end
