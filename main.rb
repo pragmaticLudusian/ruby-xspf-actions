@@ -53,22 +53,27 @@ print "Creating download directory..."
 FileUtils.mkdir "downloads" unless File.directory?("downloads")
 puts " done!"
 
-def download_track(file, folder, url)
-  file = CGI.unescapeURIComponent(file)
-  FileUtils.mkdir "downloads/#{author}" unless File.directory?("downloads/#{folder}")
-  download = URI.open(url)
-  IO.copy_stream(download, "./downloads/#{folder}/#{file}")
-end
-
 print "Reading playlist #{filename}..."
 total_tracks = 0
-doc.xpath("//track").each_with_index do |track, i=1|
-  total_tracks=i
+doc.xpath("//track").each_with_index do |track, i| # i cannot be reassigned
+  total_tracks=i+1
 end
-puts "Finished!\nFound #{total_tracks} tracks. Beginning extraction..."
-exit
+print "Finished!\nFound #{total_tracks} tracks. "
+puts total_tracks ? "Beginning extraction..." : "Nothing to do."
+exit(0) unless total_tracks
 
-doc.xpath("//track").each_with_index do |track, i=1|
+def download_track(file, folder, url)
+  file = CGI.unescapeURIComponent(file)
+  folder = CGI.unescapeURIComponent(folder)
+  # FileUtils.mkdir "downloads/#{author}" unless File.directory?("downloads/#{folder}")
+  # download = URI.open(url)
+  # IO.copy_stream(download, "./downloads/#{folder}/#{file}")
+  puts " #{folder}/#{file}"
+end
+
+doc.xpath("//track").each_with_index do |track, i|
+  i+=1 # start index from 1
+  print "Extracting track #{i.to_s.rjust(total_tracks.to_s.length)} of #{total_tracks}..."
   location = track.at_xpath("location").text
   track_data = nil # prep for multiple regex checks
   if /^modarchive:/ =~ location
@@ -97,3 +102,4 @@ doc.xpath("//track").each_with_index do |track, i=1|
     download_track("#{title}.gz", handle, "https://amp.dascene.net/downmod.php?index=#{id}")
   end
 end
+puts "Extraction complete!"
