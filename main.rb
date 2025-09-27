@@ -49,29 +49,25 @@ else
 end
 
 doc.xpath("//track").each_with_index do |track, i=1|
-  puts i # concat?
   location = track.at_xpath("location").text
-  match_data = nil # prep for multiple regex checks
+  track_data = nil # prep for multiple regex checks
   if /^modarchive:/ =~ location
     # separate sources demand different regex patterns,
     # hence the discrepancy in capture group names for most
     if /Author/ =~ location
-      match_data = location.match(regex_mod_author)
+      track_data = location.match(regex_mod_author)
     elsif /Genre/ =~ location
-      match_data = location.match(regex_mod_genre)
+      track_data = location.match(regex_mod_genre)
     elsif /Random/ =~ location
-      match_data = location.match(regex_mod_random)
+      track_data = location.match(regex_mod_random)
     end
-    filename = match_data[:filename]
-    # fileid = match_data[:id] # keep it as string
-    # download = URI.open("https://api.modarchive.org/downloads.php?moduleid=#{fileid}")
-    # IO.copy_stream(download, "./downloads/#{filename}")
   elsif /^amp:/ =~ location
     # nokogiri's at_xpath(")title") doesn't support the nil fallback w/out throwing an exception;
     # hopefully it's included in location
-    match_data = location.match(regex_amp)
-    filename = match_data[:title]
+    track_data = location.match(regex_amp)
+    filename = track_data[:title]
   end
-  fileid = match_data[:id]
+  p track_data
+  fileid = track_data[:id]
   filename = CGI.unescapeURIComponent(filename) # e.g. %20 into " "
 end
