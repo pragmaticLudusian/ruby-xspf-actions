@@ -35,21 +35,23 @@ regex_amp = /^amp:\/Handle\/.+\/(?<handle>.+)\/(?<title>.+)\?.*track=(?<id>\d+)/
 
 urls = %w[modarchive.org amp.dascene.net] # array of string literals
 urls.each do |url|
-  puts "Checking connection to #{url}..."
+  print "Checking connection to #{url}..."
   http = Net::HTTP.new(url) # since it's HTTP it defaults to :80 but then redirects to https
   begin # catching for connection errors
     res = http.request_head("/")
     raise Socket::ResolutionError unless res.code.to_i == 200 || 301 # proceed if OK or Moved
   rescue Socket::ResolutionError
-    puts "Connection failed to #{url}!"
+    puts "\nConnection failed to #{url}!"
     exit(2)
   rescue
-    puts "General error connecting to the Internet!"
+    puts "\nGeneral error connecting to the Internet!"
     exit(1)
   end
+  puts " passed!"
 end
-puts "Creating download directory..."
+print "Creating download directory..."
 FileUtils.mkdir "downloads" unless File.directory?("downloads")
+puts " done!"
 
 def download_track(file, folder, url)
   file = CGI.unescapeURIComponent(file)
@@ -58,11 +60,12 @@ def download_track(file, folder, url)
   IO.copy_stream(download, "./downloads/#{folder}/#{file}")
 end
 
+print "Reading playlist #{filename}..."
 total_tracks = 0
 doc.xpath("//track").each_with_index do |track, i=1|
   total_tracks=i
 end
-puts "Found #{total_tracks} tracks. Beginning extraction..."
+puts "Finished!\nFound #{total_tracks} tracks. Beginning extraction..."
 exit
 
 doc.xpath("//track").each_with_index do |track, i=1|
