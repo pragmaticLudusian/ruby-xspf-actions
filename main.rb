@@ -33,21 +33,23 @@ regex_mod_genre = /^modarchive:\/Genre\/(?<genre>.+)\/(?<filename>.+)\?.*track=(
 regex_mod_random = /^modarchive:\/Random\/(?<filename>.+)\?.*track=(?<id>\d+)/
 regex_amp = /^amp:\/Handle\/.+\/(?<handle>.+)\/(?<title>.+)\?.*track=(?<id>\d+)/
 
-puts "Checking connection to modarchive.org"
-http = Net::HTTP.new("modarchive.org") # since it's HTTP it defaults to :80 but then redirects to https
-begin # catching for connection errors
-  res = http.request_head("/index.php")
-  raise Socket::ResolutionError unless res.code.to_i == 200
-rescue Socket::ResolutionError
-  puts "Connection failed"
-  exit(2)
-rescue
-  puts "General error connecting to server"
-  exit(1)
-else
-  puts "Creating download directory"
-  FileUtils.mkdir "downloads" unless File.directory?("downloads")
+urls = %w[modarchive.org amp.dascene.net] # array of string literals
+urls.each do |url|
+  puts "Checking connection to #{url}..."
+  http = Net::HTTP.new(url) # since it's HTTP it defaults to :80 but then redirects to https
+  begin # catching for connection errors
+    res = http.request_head("/")
+    raise Socket::ResolutionError unless res.code.to_i == 200 || 301 # proceed if OK or Moved
+  rescue Socket::ResolutionError
+    puts "Connection failed to #{url}!"
+    exit(2)
+  rescue
+    puts "General error connecting to the Internet!"
+    exit(1)
+  end
 end
+puts "Creating download directory..."
+FileUtils.mkdir "downloads" unless File.directory?("downloads")
 
 def download_track(file, folder, url)
   file = CGI.unescapeURIComponent(file)
