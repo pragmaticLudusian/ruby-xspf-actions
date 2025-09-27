@@ -4,7 +4,10 @@
 require "nokogiri" # install
 require "cgi"
 require "open-uri"
-require "net/http" # install (net/ping is dependent on win32/security, which itself isn't x-platform)
+def OpenURI.redirectable?(uri1, uri2)
+  return true # method override to allow redirection from https -> https in amp's case
+end
+require "net/http" # install (net/ping is dependent on win32-security, which itself isn't x-platform)
 
 filename = ARGV[0]
 unless filename
@@ -48,6 +51,13 @@ else
   FileUtils.mkdir "downloads" unless File.directory?("downloads")
 end
 
+def download_track(file, folder, url)
+  file = CGI.unescapeURIComponent(file)
+  FileUtils.mkdir "downloads/#{author}" unless File.directory?("downloads/#{folder}")
+  download = URI.open(url)
+  IO.copy_stream(download, "./downloads/#{folder}/#{file}")
+end
+
 doc.xpath("//track").each_with_index do |track, i=1|
   location = track.at_xpath("location").text
   track_data = nil # prep for multiple regex checks
@@ -56,24 +66,24 @@ doc.xpath("//track").each_with_index do |track, i=1|
     # hence the discrepancy in capture group names for most
     if /Author/ =~ location
       track_data = location.match(regex_mod_author)
-      author = track_data[:author]
-      filename = track_data[:filename]
-      id = track_data[:id] # keep it as a string
-      FileUtils.mkdir "downloads/#{author}" unless File.directory?("downloads/#{author}")
-      download = URI.open("https://api.modarchive.org/downloads.php?moduleid=#{id}")
-      IO.copy_stream(download, "./downloads/#{author}/#{filename}")
+      folder = track_data[:author]
     elsif /Genre/ =~ location
       track_data = location.match(regex_mod_genre)
+      folder = track_data[:genre]
     elsif /Random/ =~ location
       track_data = location.match(regex_mod_random)
+      folder = "Random"
     end
+    id = track_data[:id] # keep it as a string
+    filename = track_data[:filename]
+    download_track(filename, folder, "https://api.modarchive.org/downloads.php?moduleid=#{id}")
   elsif /^amp:/ =~ location
     # nokogiri's at_xpath(")title") doesn't support the nil fallback w/out throwing an exception;
     # hopefully it's included in location
     track_data = location.match(regex_amp)
-    filename = track_data[:title]
+    id = track_data[:id] # keep it as a string
+    title = track_data[:title]
+    handle = track_data[:handle]
+    download_track("#{title}.gz", handle, "https://amp.dascene.net/downmod.php?index=#{id}")
   end
-  p track_data
-  fileid = track_data[:id]
-  filename = CGI.unescapeURIComponent(filename) # e.g. %20 into " "
 end
