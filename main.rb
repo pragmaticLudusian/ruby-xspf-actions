@@ -1,9 +1,10 @@
 # TODO take .xspf file, extract its contents and export to a new file with id + links
 # TODO optionally, download them all into a new folder
 
-require "nokogiri"
+require "nokogiri" # install
 require "cgi"
 require "open-uri"
+require "net/http" # install (net/ping is dependent on win32/security, which itself isn't x-platform)
 
 filename = ARGV[0]
 unless filename
@@ -18,6 +19,9 @@ begin # try catching for file not found exception
 rescue Errno::ENOENT
   puts "File(s) not found"
   exit(2)
+rescue
+  puts "General error reading file(s)"
+  exit(1)
 else
   doc.remove_namespaces! # w/out it would work on pure XML documents,
   # which the XSPF file isn't and therefore treats it as an HTML doc
@@ -27,6 +31,22 @@ regex_mod_author = /^modarchive:\/Author\/(?<author>.+)\/(?<filename>.+)\?.*trac
 regex_mod_genre = /^modarchive:\/Genre\/(?<genre>.+)\/(?<filename>.+)\?.*track=(?<id>\d+)/
 regex_mod_random = /^modarchive:\/Random\/(?<filename>.+)\?.*track=(?<id>\d+)/
 regex_amp = /^amp:\/Handle\/.+\/(?<handle>.+)\/(?<title>.+)\?.*track=(?<id>\d+)/
+
+puts "Checking connection to modarchive.org"
+http = Net::HTTP.new("modarchive.org",80)
+begin # catching for connection errors
+  res = http.request_head("/index.php")
+rescue Socket::ResolutionError
+  puts "Connection failed"
+  exit(2)
+rescue
+  puts "General error connecting to server"
+  exit(1)
+else
+  p res.code # "200"
+  puts "Creating download directory"
+  FileUtils.mkdir "downloads" unless File.directory?("downloads")
+end
 
 doc.xpath("//track").each_with_index do |track, i=1|
   puts i # concat?
@@ -44,7 +64,7 @@ doc.xpath("//track").each_with_index do |track, i=1|
     end
     filename = match_data[:filename]
     # fileid = match_data[:id] # keep it as string
-    # download = open("https://api.modarchive.org/downloads.php?moduleid=#{fileid}")
+    # download = URI.open("https://api.modarchive.org/downloads.php?moduleid=#{fileid}")
     # IO.copy_stream(download, "./downloads/#{filename}")
   elsif /^amp:/ =~ location
     # nokogiri's at_xpath(")title") doesn't support the nil fallback w/out throwing an exception;
@@ -55,9 +75,3 @@ doc.xpath("//track").each_with_index do |track, i=1|
   fileid = match_data[:id]
   filename = CGI.unescapeURIComponent(filename) # e.g. %20 into " "
 end
-
-fileid = "169132" # keep it as string
-filename = "greenochrome.xm"
-download = URI.open("https://api.modarchive.org/downloads.php?moduleid=#{fileid}")
-system "mkdir", "", "downloads" unless File.directory?("downloads")
-# IO.copy_stream(download, "./downloads/#{filename}")
