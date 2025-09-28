@@ -1,6 +1,3 @@
-# TODO take .xspf file, extract its contents and export to a new file with id + links
-# TODO optionally, download them all into a new folder
-
 require "nokogiri" # install
 require "cgi"
 require "open-uri"
@@ -8,6 +5,7 @@ def OpenURI.redirectable?(uri1, uri2)
   return true # method override to allow redirection from https -> https in amp's case
 end
 require "net/http" # install (net/ping is dependent on win32-security, which itself isn't x-platform)
+require "fileutils"
 
 filename = ARGV[0]
 unless filename
@@ -50,7 +48,7 @@ urls.each do |url|
   puts " passed!"
 end
 print "Creating download directory..."
-FileUtils.mkdir "downloads" # unless File.directory?("downloads")
+FileUtils.mkdir "downloads" unless File.directory?("downloads")
 puts " done!"
 
 print "Reading playlist #{filename}..."
@@ -64,6 +62,7 @@ exit(0) unless total_tracks
 
 def download_track(file, folder, url)
   file = CGI.unescapeURIComponent(file)
+  file.gsub!(/[\\\/:*?"<>|]/, "_")
   folder = CGI.unescapeURIComponent(folder)
   FileUtils.mkdir "downloads/#{folder}" unless File.directory?("downloads/#{folder}")
   download = URI.open(url)
@@ -105,5 +104,6 @@ doc.xpath("//track").each_with_index do |track, i|
     handle = track_data[:handle]
     download_track("#{title}.gz", handle, "https://amp.dascene.net/downmod.php?index=#{id}")
   end
+  sleep 2 # prevent code 429 TMR
 end
 puts "Extraction complete!"
